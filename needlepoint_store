@@ -1,0 +1,107 @@
+CREATE DATABASE IF NOT EXISTS `needlepoint_store`
+  DEFAULT CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+USE `needlepoint_store`;
+
+-- 1. Independent lookup tables
+CREATE TABLE `designers` (
+  `designer_id` int NOT NULL AUTO_INCREMENT,
+  `name` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `website` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`designer_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `mesh_sizes` (
+  `mesh_size_id` int NOT NULL AUTO_INCREMENT,
+  `size_number` int NOT NULL,
+  `description` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`mesh_size_id`),
+  UNIQUE KEY `size_number` (`size_number`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `thread_brands` (
+  `brand_id` int NOT NULL AUTO_INCREMENT,
+  `brand_name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `website` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  PRIMARY KEY (`brand_id`),
+  UNIQUE KEY `brand_name` (`brand_name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `fiber_types` (
+  `fiber_type_id` int NOT NULL AUTO_INCREMENT,
+  `type_name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  PRIMARY KEY (`fiber_type_id`),
+  UNIQUE KEY `type_name` (`type_name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 2. Main catalog tables
+CREATE TABLE `canvases` (
+  `canvas_id` int NOT NULL AUTO_INCREMENT,
+  `sku` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `title` varchar(200) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `description` text COLLATE utf8mb4_unicode_ci,
+  `designer_id` int NOT NULL,
+  `mesh_size_id` int NOT NULL,
+  `design_width_inches` decimal(5,2) DEFAULT NULL,
+  `design_height_inches` decimal(5,2) DEFAULT NULL,
+  `price` decimal(10,2) NOT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`canvas_id`),
+  UNIQUE KEY `sku` (`sku`),
+  KEY `idx_canvas_sku` (`sku`),
+  KEY `idx_canvas_designer` (`designer_id`),
+  KEY `idx_canvas_mesh` (`mesh_size_id`),
+  CONSTRAINT `canvases_ibfk_1` FOREIGN KEY (`designer_id`) REFERENCES `designers` (`designer_id`) ON DELETE RESTRICT,
+  CONSTRAINT `canvases_ibfk_2` FOREIGN KEY (`mesh_size_id`) REFERENCES `mesh_sizes` (`mesh_size_id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `threads` (
+  `thread_id` int NOT NULL AUTO_INCREMENT,
+  `sku` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `brand_id` int NOT NULL,
+  `fiber_type_id` int NOT NULL,
+  `color_code` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `color_name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `dye_lot` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `price` decimal(10,2) NOT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`thread_id`),
+  UNIQUE KEY `sku` (`sku`),
+  UNIQUE KEY `uq_brand_color` (`brand_id`,`color_code`,`dye_lot`),
+  KEY `fiber_type_id` (`fiber_type_id`),
+  KEY `idx_thread_sku` (`sku`),
+  CONSTRAINT `threads_ibfk_1` FOREIGN KEY (`brand_id`) REFERENCES `thread_brands` (`brand_id`) ON DELETE RESTRICT,
+  CONSTRAINT `threads_ibfk_2` FOREIGN KEY (`fiber_type_id`) REFERENCES `fiber_types` (`fiber_type_id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 3. Junction & inventory tables
+CREATE TABLE `canvas_recommended_threads` (
+  `canvas_id` int NOT NULL,
+  `thread_id` int NOT NULL,
+  `quantity_recommended` int DEFAULT '1',
+  PRIMARY KEY (`canvas_id`,`thread_id`),
+  KEY `thread_id` (`thread_id`),
+  CONSTRAINT `canvas_recommended_threads_ibfk_1` FOREIGN KEY (`canvas_id`) REFERENCES `canvases` (`canvas_id`) ON DELETE CASCADE,
+  CONSTRAINT `canvas_recommended_threads_ibfk_2` FOREIGN KEY (`thread_id`) REFERENCES `threads` (`thread_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `inventory` (
+  `inventory_id` int NOT NULL AUTO_INCREMENT,
+  `item_type` enum('CANVAS','THREAD','OTHER') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `canvas_id` int DEFAULT NULL,
+  `thread_id` int DEFAULT NULL,
+  `quantity_in_stock` int NOT NULL DEFAULT '0',
+  `bin_location` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `last_restocked_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`inventory_id`),
+  KEY `canvas_id` (`canvas_id`),
+  KEY `thread_id` (`thread_id`),
+  CONSTRAINT `inventory_ibfk_1` FOREIGN KEY (`canvas_id`) REFERENCES `canvases` (`canvas_id`) ON DELETE CASCADE,
+  CONSTRAINT `inventory_ibfk_2` FOREIGN KEY (`thread_id`) REFERENCES `threads` (`thread_id`) ON DELETE CASCADE,
+  CONSTRAINT `chk_item_reference` CHECK ((((`item_type` = _utf8mb4'CANVAS') and (`canvas_id` is not null) and (`thread_id` is null)) or ((`item_type` = _utf8mb4'THREAD') and (`thread_id` is not null) and (`canvas_id` is null)) or (`item_type` = _utf8mb4'OTHER')))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
