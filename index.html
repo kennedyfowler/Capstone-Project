@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Stitchery &amp; Thread Co. — Live Inventory &amp; Pull-List Portal</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Cormorant Garamond for boutique serif headings & Inter for crisp UI legibility -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            linen: '#FAF8F5',
+            cream: '#F3EFEA',
+            espresso: '#2C2420',
+            mocha: '#6E6259',
+            terracotta: '#B5654D',
+            terracottaDark: '#9A513B',
+            sage: '#4A6B5D',
+            sageDark: '#3A564A',
+          },
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Inter"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="bg-linen text-espresso font-sans antialiased min-h-screen flex flex-col selection:bg-terracotta/20 selection:text-espresso">
+
+  <!-- Top Brand Header & API Connection Bar -->
+  <header class="bg-white border-b border-stone-200/90 shadow-sm sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <!-- Store Branding -->
+        <div class="flex items-start sm:items-center gap-3.5">
+          <div class="w-11 h-11 rounded-2xl bg-terracotta/10 border border-terracotta/25 flex items-center justify-center shrink-0 text-terracotta">
+            <!-- Inline SVG Needle & Canvas Grid Emblem -->
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 4h16v16H4z" stroke-opacity="0.35" />
+              <path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16" stroke-opacity="0.25" />
+              <path d="M18.5 5.5L6.5 17.5" />
+              <ellipse cx="18.2" cy="5.8" rx="1.2" ry="2.2" transform="rotate(45 18.2 5.8)" />
+              <path d="M6.5 17.5c-1.5 1.5 1.5 3.5 4.5 2s5.5-2.5 7.5-.5" stroke="#4A6B5D" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-espresso leading-tight">
+                The Stitchery &amp; Thread Co.
+              </h1>
+              <span id="modeBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100/80 text-amber-900 border border-amber-200">
+                <span id="modeDot" class="w-1.5 h-1.5 rounded-full bg-amber-600"></span>
+                <span id="modeLabel">Demo Mode (Seed Data)</span>
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-mocha mt-0.5">
+              Live Inventory &amp; Thread Pull-List Portal &bull; Serverless AWS RDS &amp; API Gateway Storefront
+            </p>
+          </div>
+        </div>
+
+        <!-- API Connection Settings Controls -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-linen p-2 rounded-2xl border border-stone-200/80">
+          <div class="relative flex-1 min-w-[240px] sm:min-w-[300px]">
+            <label for="apiUrlInput" class="sr-only">AWS API Gateway Invoke URL</label>
+            <input
+              id="apiUrlInput"
+              type="url"
+              placeholder="https://xyz.execute-api.us-east-1.amazonaws.com"
+              class="w-full px-3.5 py-2 text-xs sm:text-sm bg-white border border-stone-300 rounded-xl text-espresso placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-terracotta/40 focus:border-terracotta transition"
+            />
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              id="connectBtn"
+              type="button"
+              class="flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-terracotta hover:bg-terracottaDark text-white shadow-sm transition cursor-pointer"
+            >
+              Connect Live API
+            </button>
+            <button
+              id="demoToggleBtn"
+              type="button"
+              class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white hover:bg-stone-100 text-espresso border border-stone-300 transition cursor-pointer"
+            >
+              Demo Mode
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subtle Helper Notice for CORS & Live Endpoints -->
+      <div class="mt-3 pt-2.5 border-t border-stone-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-mocha">
+        <p class="flex items-start sm:items-center gap-1.5">
+          <svg class="w-4 h-4 text-sage shrink-0 mt-0.5 sm:mt-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>
+            <strong>AWS CORS Tip:</strong> When connecting a live API Gateway Invoke URL, enable CORS in API Gateway (<code class="px-1.5 py-0.5 bg-cream rounded text-espresso font-mono text-[11px]">Access-Control-Allow-Origin: *</code> and methods <code class="px-1.5 py-0.5 bg-cream rounded text-espresso font-mono text-[11px]">GET, PATCH, OPTIONS</code>) so your browser can fetch live RDS rows.
+          </span>
+        </p>
+        <div id="endpointPreview" class="text-[11px] font-mono text-stone-500 truncate">
+          Endpoints: GET /canvases &bull; GET /canvases/{id}/threads &bull; PATCH /inventory/{id}
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+    <!-- Storefront KPI Summary Strip -->
+    <section aria-label="Inventory Summary" class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-stone-200/80 shadow-sm">
+        <p class="text-xs font-medium uppercase tracking-wider text-mocha">Active Canvases</p>
+        <p id="statTotalCanvases" class="font-serif text-3xl font-bold text-espresso mt-1">4</p>
+        <p class="text-xs text-stone-500 mt-1">Hand-painted designer designs</p>
+      </div>
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-stone-200/80 shadow-sm">
+        <p class="text-xs font-medium uppercase tracking-wider text-mocha">Canvases In Stock</p>
+        <p id="statTotalUnits" class="font-serif text-3xl font-bold text-sage mt-1">38</p>
+        <p class="text-xs text-stone-500 mt-1">Ready for immediate pull</p>
+      </div>
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-stone-200/80 shadow-sm">
+        <p class="text-xs font-medium uppercase tracking-wider text-mocha">Low Stock Alerts</p>
+        <p id="statLowStock" class="font-serif text-3xl font-bold text-terracotta mt-1">1</p>
+        <p class="text-xs text-stone-500 mt-1">Designs with &le; 5 units</p>
+      </div>
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-stone-200/80 shadow-sm">
+        <p class="text-xs font-medium uppercase tracking-wider text-mocha">Catalog Retail Value</p>
+        <p id="statCatalogValue" class="font-serif text-3xl font-bold text-espresso mt-1">$2,572</p>
+        <p class="text-xs text-stone-500 mt-1">On-hand canvas valuation</p>
+      </div>
+    </section>
+
+    <!-- Search & Filter Bar -->
+    <section aria-label="Filter Canvas Collection" class="bg-white rounded-2xl p-4 sm:p-5 border border-stone-200/80 shadow-sm mb-8">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 class="font-serif text-2xl font-bold text-espresso">Canvas Collection</h2>
+          <p class="text-xs sm:text-sm text-mocha">Browse available canvases, inspect kitted thread pull-lists, or log live restocks.</p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <!-- Search Input -->
+          <div class="relative min-w-[230px] sm:min-w-[260px]">
+            <label for="searchInput" class="sr-only">Search canvases</label>
+            <svg class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+            </svg>
+            <input
+              id="searchInput"
+              type="text"
+              placeholder="Search title, designer, or SKU..."
+              class="w-full pl-9 pr-3.5 py-2.5 text-sm bg-linen border border-stone-200 rounded-xl text-espresso placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-sage/40 focus:border-sage transition"
+            />
+          </div>
+
+          <!-- Mesh Size Filter Pills -->
+          <div class="inline-flex p-1 bg-linen rounded-xl border border-stone-200 self-start sm:self-auto" role="group" aria-label="Mesh size filter">
+            <button type="button" data-mesh="ALL" class="mesh-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-espresso text-white shadow-sm transition cursor-pointer">
+              All Mesh
+            </button>
+            <button type="button" data-mesh="13" class="mesh-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-mocha hover:text-espresso transition cursor-pointer">
+              13 Mesh
+            </button>
+            <button type="button" data-mesh="18" class="mesh-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-mocha hover:text-espresso transition cursor-pointer">
+              18 Mesh
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Canvas Catalog Grid -->
+    <section aria-label="Canvas Catalog">
+      <div id="canvasGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+        <!-- Populated dynamically by JavaScript -->
+      </div>
+
+      <!-- Empty Search State -->
+      <div id="emptyState" class="hidden bg-white rounded-2xl border border-stone-200/80 p-12 text-center">
+        <p class="font-serif text-2xl font-bold text-espresso">No matching canvases found</p>
+        <p class="text-sm text-mocha mt-1">Try clearing your search term or switching back to "All Mesh".</p>
+        <button id="resetFiltersBtn" type="button" class="mt-4 px-4 py-2 rounded-xl text-sm font-medium bg-terracotta text-white hover:bg-terracottaDark transition cursor-pointer">
+          Reset Filters
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-stone-200/80 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-mocha">
+      <p><strong>The Stitchery &amp; Thread Co.</strong> &mdash; Relational Capstone Storefront (<code class="font-mono text-[11px]">needlepoint_store</code>)</p>
+      <p>Backed by AWS RDS (MySQL), AWS Lambda (PyMySQL), &amp; Amazon API Gateway</p>
+    </div>
+  </footer>
+
+  <!-- Slide-Over Drawer: Recommended Thread Pull-List -->
+  <div id="pullListBackdrop" class="fixed inset-0 bg-espresso/40 backdrop-blur-[1px] z-40 hidden transition-opacity" aria-hidden="true"></div>
+  <aside
+    id="pullListDrawer"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="drawerCanvasTitle"
+    class="fixed inset-y-0 right-0 w-full max-w-2xl bg-white shadow-2xl border-l border-stone-200 z-50 transform translate-x-full transition-transform duration-300 ease-out flex flex-col"
+  >
+    <!-- Drawer Header -->
+    <div class="px-6 py-5 bg-linen border-b border-stone-200 flex items-start justify-between gap-4">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="drawerSkuBadge" class="px-2.5 py-0.5 rounded-lg text-xs font-mono font-semibold bg-white border border-stone-200 text-espresso">
+            CNV-101
+          </span>
+          <span id="drawerMeshBadge" class="px-2.5 py-0.5 rounded-lg text-xs font-medium bg-sage/10 text-sage border border-sage/20">
+            13-Mesh Canvas
+          </span>
+        </div>
+        <h3 id="drawerCanvasTitle" class="font-serif text-2xl sm:text-3xl font-bold text-espresso mt-1.5">
+          Espresso Martini
+        </h3>
+        <p id="drawerDesignerSubtitle" class="text-xs sm:text-sm text-mocha">
+          Designed by Morgan Julia Designs &bull; Recommended Kitted Thread Pull-List
+        </p>
+      </div>
+      <button
+        id="closeDrawerBtn"
+        type="button"
+        aria-label="Close thread pull-list"
+        class="p-2.5 rounded-xl bg-white hover:bg-stone-100 text-mocha hover:text-espresso border border-stone-200 transition cursor-pointer"
+      >
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Drawer Body -->
+    <div class="flex-1 overflow-y-auto p-6 space-y-6">
+      <!-- Cost & Pull Summary Banner -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-cream/70 p-4 rounded-2xl border border-stone-200/80">
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-mocha">Thread Colors</p>
+          <p id="drawerThreadCount" class="font-serif text-2xl font-bold text-espresso mt-0.5">2 Colors</p>
+        </div>
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-mocha">Total Skeins</p>
+          <p id="drawerTotalSkeins" class="font-serif text-2xl font-bold text-espresso mt-0.5">5 Skeins</p>
+        </div>
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-mocha">Est. Thread Kit Cost</p>
+          <p id="drawerTotalCost" class="font-serif text-2xl font-bold text-terracotta mt-0.5">$47.50</p>
+        </div>
+      </div>
+
+      <!-- Loading Indicator -->
+      <div id="drawerLoading" class="hidden py-10 text-center text-sm text-mocha">
+        Fetching recommended threads from AWS RDS...
+      </div>
+
+      <!-- Thread Pull-List Table -->
+      <div id="drawerTableWrapper" class="overflow-x-auto rounded-2xl border border-stone-200">
+        <table class="min-w-full divide-y divide-stone-200 text-left text-sm">
+          <thead class="bg-linen text-xs font-semibold uppercase tracking-wider text-mocha">
+            <tr>
+              <th scope="col" class="px-4 py-3.5">Brand &amp; Color</th>
+              <th scope="col" class="px-4 py-3.5">Fiber &amp; Lot</th>
+              <th scope="col" class="px-4 py-3.5">Pull Qty</th>
+              <th scope="col" class="px-4 py-3.5">Live Stock</th>
+            </tr>
+          </thead>
+          <tbody id="drawerThreadRows" class="divide-y divide-stone-100 bg-white">
+            <!-- Populated dynamically -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- API Route Trace Footer inside Drawer -->
+      <div class="rounded-xl bg-linen border border-stone-200/80 p-3.5 text-xs text-mocha flex items-center justify-between gap-2">
+        <span>Data Source: <strong id="drawerSourceLabel" class="text-espresso">Demo Seed Data</strong></span>
+        <code id="drawerEndpointTrace" class="font-mono text-[11px] text-stone-500">GET /canvases/1/threads</code>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Modal: Update Inventory Stock -->
+  <div id="stockModalBackdrop" class="fixed inset-0 bg-espresso/45 backdrop-blur-[1px] z-50 hidden flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="stockModalTitle">
+    <div class="bg-white rounded-2xl max-w-md w-full border border-stone-200 shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 bg-linen border-b border-stone-200 flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-terracotta">Inventory Adjustment</span>
+          <h3 id="stockModalTitle" class="font-serif text-2xl font-bold text-espresso">Update Canvas Stock</h3>
+        </div>
+        <button id="closeStockModalBtn" type="button" aria-label="Close stock modal" class="p-2 rounded-xl bg-white hover:bg-stone-100 text-mocha border border-stone-200 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="stockUpdateForm" class="p-6 space-y-5">
+        <div class="bg-cream/60 rounded-xl p-3.5 border border-stone-200/80">
+          <p id="modalCanvasName" class="font-semibold text-espresso">Espresso Martini</p>
+          <p id="modalCanvasMeta" class="text-xs text-mocha mt-0.5">SKU: CNV-101 &bull; Bin Location: A-01 &bull; Inventory ID: #1</p>
+        </div>
+
+        <div>
+          <label for="newQuantityInput" class="block text-xs font-semibold uppercase tracking-wider text-mocha mb-2">
+            Quantity In Stock (Units)
+          </label>
+          <div class="flex items-center gap-3">
+            <button type="button" id="decrementQtyBtn" class="w-11 h-11 rounded-xl bg-linen hover:bg-stone-200/70 border border-stone-300 font-bold text-lg text-espresso transition cursor-pointer">
+              &minus;
+            </button>
+            <input
+              id="newQuantityInput"
+              type="number"
+              min="0"
+              max="9999"
+              required
+              class="flex-1 text-center font-serif text-2xl font-bold py-2 bg-white border border-stone-300 rounded-xl text-espresso focus:outline-none focus:ring-2 focus:ring-sage/40 focus:border-sage"
+            />
+            <button type="button" id="incrementQtyBtn" class="w-11 h-11 rounded-xl bg-linen hover:bg-stone-200/70 border border-stone-300 font-bold text-lg text-espresso transition cursor-pointer">
+              +
+            </button>
+          </div>
+        </div>
+
+        <div class="text-xs text-mocha bg-linen rounded-xl p-3 border border-stone-200/70 font-mono">
+          PATCH /inventory/<span id="modalInventoryIdSpan">1</span> &rarr; {"quantity_in_stock": <span id="modalPayloadPreview">12</span>}
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-1">
+          <button type="button" id="cancelStockModalBtn" class="px-4 py-2.5 rounded-xl text-sm font-medium bg-white hover:bg-stone-100 text-espresso border border-stone-300 transition cursor-pointer">
+            Cancel
+          </button>
+          <button type="submit" id="saveStockBtn" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-sage hover:bg-sageDark text-white shadow-sm transition cursor-pointer">
+            Save Stock Count
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification Banner -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Application Logic -->
+  <script>
+    /**
+     * Relational Seed Dataset matching needlepoint_store schema
+     * (designers, mesh_sizes, thread_brands, fiber_types, canvases, threads, canvas_recommended_threads, inventory)
+     */
+    const SEED_CANVASES = [
+      {
+        canvas_id: 1,
+        inventory_id: 1,
+        sku: 'CNV-101',
+        title: 'Espresso Martini',
+        description: 'Playful cocktail needlepoint canvas with crisp contrast highlights.',
+        designer: 'Morgan Julia Designs',
+        mesh_size: 13,
+        dimensions: '6.0" x 8.0"',
+        price: 68.00,
+        in_stock: 12,
+        bin_location: 'A-01',
+        accent_bg: 'from-[#EFE6DC] to-[#E2D3C3]',
+        swatch_colors: ['#3C2415', '#F5EFE6', '#C8A98E'],
+      },
+      {
+        canvas_id: 2,
+        inventory_id: 2,
+        sku: 'CNV-102',
+        title: 'Lucky Girl Syndrome',
+        description: 'Bright statement canvas featuring bold lettering and accent motifs.',
+        designer: 'Penny Linn Designs',
+        mesh_size: 13,
+        dimensions: '7.5" x 7.5"',
+        price: 74.00,
+        in_stock: 7,
+        bin_location: 'A-02',
+        accent_bg: 'from-[#F4E3E1] to-[#E9CECA]',
+        swatch_colors: ['#D66874', '#F5EFE6', '#4A6B5D'],
+      },
+      {
+        canvas_id: 3,
+        inventory_id: 3,
+        sku: 'CNV-103',
+        title: 'Botanical Fern Study',
+        description: 'Fine-detail botanical canvas suited for decorative pillows or framing.',
+        designer: 'KC Needlepoint',
+        mesh_size: 18,
+        dimensions: '8.0" x 10.0"',
+        price: 92.00,
+        in_stock: 4,
+        bin_location: 'A-05',
+        accent_bg: 'from-[#E2ECE6] to-[#D0DFD6]',
+        swatch_colors: ['#3E6252', '#8AA99B', '#7BA7BC'],
+      },
+      {
+        canvas_id: 4,
+        inventory_id: 4,
+        sku: 'CNV-104',
+        title: 'Coastal Sunset Stripes',
+        description: 'Clean geometric stripe canvas for quick stitching and finishing.',
+        designer: 'Solo Daughter Stitchery',
+        mesh_size: 13,
+        dimensions: '5.5" x 7.0"',
+        price: 58.00,
+        in_stock: 15,
+        bin_location: 'A-08',
+        accent_bg: 'from-[#E4EDF1] to-[#D2E0E7]',
+        swatch_colors: ['#6C9BB2', '#D88C74', '#F4EDE4'],
+      },
+    ];
+
+    const SEED_PULL_LISTS = {
+      1: [
+        {
+          thread_id: 1,
+          sku: 'THR-201',
+          brand_name: 'Milan',
+          fiber_type: 'Wool',
+          color_code: 'ML-014',
+          color_name: 'Espresso Roast',
+          dye_lot: 'DL-2026-A',
+          unit_price: 9.50,
+          quantity_recommended: 3,
+          thread_stock: 24,
+          swatch: '#3B2316',
+        },
+        {
+          thread_id: 2,
+          sku: 'THR-202',
+          brand_name: 'Milan',
+          fiber_type: 'Wool',
+          color_code: 'ML-042',
+          color_name: 'Cream Foam',
+          dye_lot: 'DL-2026-A',
+          unit_price: 9.50,
+          quantity_recommended: 2,
+          thread_stock: 18,
+          swatch: '#F3ECE0',
+        },
+      ],
+      2: [
+        {
+          thread_id: 3,
+          sku: 'THR-203',
+          brand_name: 'Vineyard Silk',
+          fiber_type: 'Silk',
+          color_code: 'VS-108',
+          color_name: 'Lucky Rose',
+          dye_lot: 'DL-2026-B',
+          unit_price: 12.00,
+          quantity_recommended: 3,
+          thread_stock: 9,
+          swatch: '#D46674',
+        },
+        {
+          thread_id: 2,
+          sku: 'THR-202',
+          brand_name: 'Milan',
+          fiber_type: 'Wool',
+          color_code: 'ML-042',
+          color_name: 'Cream Foam',
+          dye_lot: 'DL-2026-A',
+          unit_price: 9.50,
+          quantity_recommended: 1,
+          thread_stock: 18,
+          swatch: '#F3ECE0',
+        },
+      ],
+      3: [
+        {
+          thread_id: 4,
+          sku: 'THR-204',
+          brand_name: 'Vineyard Silk',
+          fiber_type: 'Silk',
+          color_code: 'VS-215',
+          color_name: 'Fern Leaf',
+          dye_lot: 'DL-2026-C',
+          unit_price: 12.00,
+          quantity_recommended: 4,
+          thread_stock: 6,
+          swatch: '#3E6B54',
+        },
+        {
+          thread_id: 5,
+          sku: 'THR-205',
+          brand_name: 'Pepper Pot Silk',
+          fiber_type: 'Silk',
+          color_code: 'PP-309',
+          color_name: 'Ocean Mist',
+          dye_lot: 'DL-2026-B',
+          unit_price: 11.25,
+          quantity_recommended: 2,
+          thread_stock: 14,
+          swatch: '#7AA3B5',
+        },
+      ],
+      4: [
+        {
+          thread_id: 5,
+          sku: 'THR-205',
+          brand_name: 'Pepper Pot Silk',
+          fiber_type: 'Silk',
+          color_code: 'PP-309',
+          color_name: 'Ocean Mist',
+          dye_lot: 'DL-2026-B',
+          unit_price: 11.25,
+          quantity_recommended: 3,
+          thread_stock: 14,
+          swatch: '#7AA3B5',
+        },
+      ],
+    };
+
+    // Application State
+    const state = {
+      isLiveMode: false,
+      apiBaseUrl: '',
+      canvases: structuredClone(SEED_CANVASES),
+      selectedMesh: 'ALL',
+      searchQuery: '',
+      activeStockCanvas: null,
+    };
+
+    // DOM References
+    const apiUrlInput = document.getElementById('apiUrlInput');
+    const connectBtn = document.getElementById('connectBtn');
+    const demoToggleBtn = document.getElementById('demoToggleBtn');
+    const modeBadge = document.getElementById('modeBadge');
+    const modeDot = document.getElementById('modeDot');
+    const modeLabel = document.getElementById('modeLabel');
+    const endpointPreview = document.getElementById('endpointPreview');
+
+    const canvasGrid = document.getElementById('canvasGrid');
+    const emptyState = document.getElementById('emptyState');
+    const searchInput = document.getElementById('searchInput');
+    const meshFilterBtns = document.querySelectorAll('.mesh-filter-btn');
+    const resetFiltersBtn = document.getElementById('resetFiltersBtn');
+
+    // Drawer elements
+    const pullListBackdrop = document.getElementById('pullListBackdrop');
+    const pullListDrawer = document.getElementById('pullListDrawer');
+    const closeDrawerBtn = document.getElementById('closeDrawerBtn');
+
+    // Stock modal elements
+    const stockModalBackdrop = document.getElementById('stockModalBackdrop');
+    const stockUpdateForm = document.getElementById('stockUpdateForm');
+    const newQuantityInput = document.getElementById('newQuantityInput');
+    const modalPayloadPreview = document.getElementById('modalPayloadPreview');
+
+    /**
+     * Display a polished toast notification
+     */
+    function showToast(title, message, variant = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const isError = variant === 'error';
+      const borderColor = isError ? 'border-red-300 bg-red-50 text-red-950' : 'border-sage/30 bg-white text-espresso';
+      const iconColor = isError ? 'text-red-600' : 'text-sage';
+
+      toast.className = `pointer-events-auto rounded-2xl border ${borderColor} shadow-lg p-4 flex items-start gap-3 transition-all duration-300 transform translate-y-2 opacity-0`;
+      toast.innerHTML = `
+        <div class="${iconColor} mt-0.5 shrink-0">
+          ${
+            isError
+              ? '<svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>'
+              : '<svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>'
+          }
+        </div>
+        <div class="flex-1 text-xs sm:text-sm">
+          <p class="font-semibold">${title}</p>
+          <p class="text-mocha mt-0.5 text-xs">${message}</p>
+        </div>
+      `;
+
+      container.appendChild(toast);
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 4200);
+    }
+
+    /**
+     * Update KPI Summary Cards
+     */
+    function updateStats() {
+      const totalCanvases = state.canvases.length;
+      const totalUnits = state.canvases.reduce((sum, c) => sum + Number(c.in_stock || 0), 0);
+      const lowStockCount = state.canvases.filter((c) => Number(c.in_stock || 0) <= 5).length;
+      const totalValue = state.canvases.reduce((sum, c) => sum + Number(c.price || 0) * Number(c.in_stock || 0), 0);
+
+      document.getElementById('statTotalCanvases').textContent = totalCanvases;
+      document.getElementById('statTotalUnits').textContent = totalUnits;
+      document.getElementById('statLowStock').textContent = lowStockCount;
+      document.getElementById('statCatalogValue').textContent = `$${totalValue.toLocaleString('en-US', {
+        maximumFractionDigits: 0,
+      })}`;
+    }
+
+    /**
+     * Render Canvas Storefront Grid based on search and mesh filter
+     */
+    function renderCanvases() {
+      updateStats();
+
+      const query = state.searchQuery.trim().toLowerCase();
+      const filtered = state.canvases.filter((canvas) => {
+        const matchesMesh = state.selectedMesh === 'ALL' || String(canvas.mesh_size) === state.selectedMesh;
+        const matchesQuery =
+          !query ||
+          canvas.title.toLowerCase().includes(query) ||
+          canvas.designer.toLowerCase().includes(query) ||
+          canvas.sku.toLowerCase().includes(query);
+        return matchesMesh && matchesQuery;
+      });
+
+      if (filtered.length === 0) {
+        canvasGrid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      canvasGrid.innerHTML = filtered
+        .map((canvas) => {
+          const qty = Number(canvas.in_stock || 0);
+          const isOut = qty === 0;
+          const isLow = qty > 0 && qty <= 5;
+
+          const stockBadge = isOut
+            ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-800 border border-red-200">
+                 <span class="w-1.5 h-1.5 rounded-full bg-red-600"></span>Out of Stock (0)
+               </span>`
+            : isLow
+            ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-200">
+                 <span class="w-1.5 h-1.5 rounded-full bg-amber-600"></span>Low Stock (${qty})
+               </span>`
+            : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100/80 text-emerald-900 border border-emerald-200">
+                 <span class="w-1.5 h-1.5 rounded-full bg-sage"></span>In Stock (${qty})
+               </span>`;
+
+          const swatchesHtml = (canvas.swatch_colors || ['#B5654D', '#4A6B5D', '#F3EFEA'])
+            .map(
+              (hex) =>
+                `<span class="w-4 h-4 rounded-full border border-white shadow-sm" style="background-color: ${hex};" title="Palette swatch"></span>`
+            )
+            .join('');
+
+          return `
+            <article class="bg-white rounded-2xl border border-stone-200/90 shadow-sm hover:shadow-md transition-all flex flex-col overflow-hidden group">
+              <!-- Boutique Canvas Artwork Header -->
+              <div class="relative h-36 bg-gradient-to-br ${canvas.accent_bg || 'from-cream to-stone-200'} p-4 flex flex-col justify-between border-b border-stone-200/70">
+                <!-- Subtle mono-canvas weave pattern overlay -->
+                <div class="absolute inset-0 opacity-25 pointer-events-none" style="background-image: radial-gradient(#2C2420 0.75px, transparent 0.75px); background-size: 8px 8px;"></div>
+
+                <div class="relative flex items-center justify-between gap-2">
+                  <span class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-white/95 text-espresso shadow-xs border border-stone-200/70">
+                    ${canvas.sku}
+                  </span>
+                  <span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-espresso/90 text-white">
+                    ${canvas.mesh_size} Mesh
+                  </span>
+                </div>
+
+                <div class="relative flex items-end justify-between">
+                  <div class="flex items-center -space-x-1">
+                    ${swatchesHtml}
+                  </div>
+                  <span class="font-serif text-2xl font-bold text-espresso bg-white/90 px-3 py-0.5 rounded-xl border border-stone-200/70">
+                    $${Number(canvas.price).toFixed(2)}
+                  </span>
+                </div>
+              </div>
+
+              <!-- Card Details -->
+              <div class="p-5 flex-1 flex flex-col justify-between">
+                <div>
+                  <div class="mb-2.5">${stockBadge}</div>
+                  <h3 class="font-serif text-2xl font-bold text-espresso leading-snug group-hover:text-terracotta transition-colors">
+                    ${canvas.title}
+                  </h3>
+                  <p class="text-xs font-medium text-terracotta mt-0.5">
+                    by ${canvas.designer}
+                  </p>
+                  <p class="text-xs text-mocha mt-2.5 line-clamp-2 leading-relaxed">
+                    ${canvas.description || 'Hand-painted mono needlepoint canvas ready for custom fiber kitting.'}
+                  </p>
+                </div>
+
+                <div class="mt-5 pt-4 border-t border-stone-100 space-y-2.5">
+                  <div class="flex items-center justify-between text-[11px] text-stone-500">
+                    <span>Size: <strong class="text-espresso">${canvas.dimensions || 'Standard'}</strong></span>
+                    <span>Bin: <strong class="font-mono text-espresso">${canvas.bin_location || 'A-01'}</strong></span>
+                  </div>
+
+                  <!-- Two Primary Action Buttons -->
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                    <button
+                      type="button"
+                      onclick="openPullListDrawer(${canvas.canvas_id})"
+                      class="w-full px-3 py-2.5 rounded-xl text-xs font-semibold bg-espresso hover:bg-terracotta text-white transition cursor-pointer text-center"
+                    >
+                      View Thread Pull-List
+                    </button>
+                    <button
+                      type="button"
+                      onclick="openStockModal(${canvas.canvas_id})"
+                      class="w-full px-3 py-2.5 rounded-xl text-xs font-semibold bg-linen hover:bg-cream text-espresso border border-stone-300 transition cursor-pointer text-center"
+                    >
+                      Update Stock
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+    }
+
+    /**
+     * Connect to Live AWS API Gateway Invoke URL
+     */
+    async function connectLiveApi() {
+      const rawUrl = apiUrlInput.value.trim().replace(/\/+$/, '');
+      if (!rawUrl) {
+        showToast('Invoke URL Required', 'Paste your AWS API Gateway Invoke URL first (e.g. https://xyz.execute-api.us-east-1.amazonaws.com).', 'error');
+        apiUrlInput.focus();
+        return;
+      }
+
+      connectBtn.disabled = true;
+      connectBtn.textContent = 'Connecting...';
+
+      try {
+        const response = await fetch(`${rawUrl}/canvases`, {
+          method: 'GET',
+          headers: { Accept: 'application/json' },
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status} ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        const apiCanvases = Array.isArray(data) ? data : data.canvases || [];
+
+        if (apiCanvases.length === 0) {
+          throw new Error('Connected, but GET /canvases returned 0 rows.');
+        }
+
+        // Merge live database values with visual card metadata from seed catalog
+        state.canvases = apiCanvases.map((item, idx) => {
+          const fallback = SEED_CANVASES.find((s) => s.canvas_id === Number(item.canvas_id)) || SEED_CANVASES[idx % SEED_CANVASES.length];
+          return {
+            ...fallback,
+            canvas_id: Number(item.canvas_id),
+            inventory_id: Number(item.inventory_id || item.canvas_id),
+            sku: item.sku || fallback.sku,
+            title: item.title || fallback.title,
+            designer: item.designer || fallback.designer,
+            mesh_size: Number(item.mesh_size || fallback.mesh_size),
+            price: Number(item.price ?? fallback.price),
+            in_stock: Number(item.in_stock ?? 0),
+          };
+        });
+
+        state.isLiveMode = true;
+        state.apiBaseUrl = rawUrl;
+
+        modeBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-900 border border-emerald-200';
+        modeDot.className = 'w-1.5 h-1.5 rounded-full bg-sage animate-pulse';
+        modeLabel.textContent = 'Live AWS RDS Connected';
+        endpointPreview.textContent = `Connected: ${rawUrl}`;
+
+        renderCanvases();
+        showToast('Connected to AWS API Gateway', `Loaded ${state.canvases.length} live canvases from your RDS database.`);
+      } catch (err) {
+        showToast(
+          'Could Not Connect to Live API',
+          `${err.message}. Check your Invoke URL and verify CORS (Access-Control-Allow-Origin: *) is enabled in API Gateway.`,
+          'error'
+        );
+      } finally {
+        connectBtn.disabled = false;
+        connectBtn.textContent = 'Connect Live API';
+      }
+    }
+
+    /**
+     * Switch back to Demo Mode with built-in seed data
+     */
+    function enableDemoMode() {
+      state.isLiveMode = false;
+      state.apiBaseUrl = '';
+      state.canvases = structuredClone(SEED_CANVASES);
+
+      modeBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100/80 text-amber-900 border border-amber-200';
+      modeDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-600';
+      modeLabel.textContent = 'Demo Mode (Seed Data)';
+      endpointPreview.textContent = 'Endpoints: GET /canvases • GET /canvases/{id}/threads • PATCH /inventory/{id}';
+
+      renderCanvases();
+      showToast('Demo Mode Active', 'Showing built-in relational seed catalog and thread pull-lists.');
+    }
+
+    /**
+     * Open Slide-Over Recommended Thread Pull-List Drawer
+     */
+    async function openPullListDrawer(canvasId) {
+      const canvas = state.canvases.find((c) => Number(c.canvas_id) === Number(canvasId));
+      if (!canvas) return;
+
+      document.getElementById('drawerSkuBadge').textContent = canvas.sku;
+      document.getElementById('drawerMeshBadge').textContent = `${canvas.mesh_size}-Mesh Canvas`;
+      document.getElementById('drawerCanvasTitle').textContent = canvas.title;
+      document.getElementById('drawerDesignerSubtitle').textContent = `Designed by ${canvas.designer} • Recommended Kitted Thread Pull-List`;
+      document.getElementById('drawerEndpointTrace').textContent = `GET /canvases/${canvas.canvas_id}/threads`;
+      document.getElementById('drawerSourceLabel').textContent = state.isLiveMode ? 'Live AWS RDS Database' : 'Demo Seed Data';
+
+      // Show drawer
+      pullListBackdrop.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        pullListDrawer.classList.remove('translate-x-full');
+      });
+
+      const loadingEl = document.getElementById('drawerLoading');
+      const tableWrapper = document.getElementById('drawerTableWrapper');
+      const tbody = document.getElementById('drawerThreadRows');
+
+      loadingEl.classList.remove('hidden');
+      tableWrapper.classList.add('hidden');
+
+      let threads = [];
+
+      try {
+        if (state.isLiveMode && state.apiBaseUrl) {
+          const res = await fetch(`${state.apiBaseUrl}/canvases/${canvas.canvas_id}/threads`);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          const rawThreads = Array.isArray(data) ? data : data.threads || [];
+          const seedFallbackList = SEED_PULL_LISTS[canvas.canvas_id] || [];
+
+          threads = rawThreads.map((t) => {
+            const match = seedFallbackList.find((s) => s.sku === t.sku || Number(s.thread_id) === Number(t.thread_id));
+            return {
+              thread_id: t.thread_id,
+              sku: t.sku,
+              brand_name: t.brand_name,
+              fiber_type: t.fiber_type,
+              color_code: t.color_code,
+              color_name: t.color_name,
+              dye_lot: t.dye_lot || 'Standard',
+              unit_price: Number(t.price ?? match?.unit_price ?? 10.50),
+              quantity_recommended: Number(t.quantity_recommended || 1),
+              thread_stock: Number(t.thread_stock ?? 0),
+              swatch: match?.swatch || '#B5654D',
+            };
+          });
+        } else {
+          threads = SEED_PULL_LISTS[canvas.canvas_id] || [];
+        }
+      } catch (err) {
+        showToast('Thread Pull-List Error', `Falling back to local seed pull-list (${err.message}).`, 'error');
+        threads = SEED_PULL_LISTS[canvas.canvas_id] || [];
+      }
+
+      // Compute summary metrics
+      const totalSkeins = threads.reduce((sum, t) => sum + Number(t.quantity_recommended || 0), 0);
+      const totalCost = threads.reduce(
+        (sum, t) => sum + Number(t.quantity_recommended || 0) * Number(t.unit_price || 10.5),
+        0
+      );
+
+      document.getElementById('drawerThreadCount').textContent = `${threads.length} ${threads.length === 1 ? 'Color' : 'Colors'}`;
+      document.getElementById('drawerTotalSkeins').textContent = `${totalSkeins} ${totalSkeins === 1 ? 'Skein' : 'Skeins'}`;
+      document.getElementById('drawerTotalCost').textContent = `$${totalCost.toFixed(2)}`;
+
+      tbody.innerHTML = threads
+        .map((t) => {
+          const stockQty = Number(t.thread_stock || 0);
+          const enoughStock = stockQty >= Number(t.quantity_recommended || 1);
+          const stockPill = enoughStock
+            ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100/80 text-emerald-900">
+                 ${stockQty} skeins
+               </span>`
+            : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-900">
+                 ${stockQty} skeins (Low)
+               </span>`;
+
+          return `
+            <tr class="hover:bg-linen/60 transition">
+              <td class="px-4 py-3.5">
+                <div class="flex items-center gap-3">
+                  <span class="w-6 h-6 rounded-full border border-stone-300 shadow-xs shrink-0" style="background-color: ${t.swatch};"></span>
+                  <div>
+                    <p class="font-semibold text-espresso">${t.brand_name} &mdash; ${t.color_name}</p>
+                    <p class="text-xs font-mono text-mocha">${t.color_code} &bull; ${t.sku}</p>
+                  </div>
+                </div>
+              </td>
+              <td class="px-4 py-3.5">
+                <span class="inline-block px-2 py-0.5 rounded-md text-xs font-medium bg-cream text-espresso border border-stone-200">
+                  ${t.fiber_type}
+                </span>
+                <p class="text-[11px] font-mono text-stone-500 mt-1">Lot: ${t.dye_lot}</p>
+              </td>
+              <td class="px-4 py-3.5 font-semibold text-espresso">
+                ${t.quantity_recommended} ${Number(t.quantity_recommended) === 1 ? 'skein' : 'skeins'}
+              </td>
+              <td class="px-4 py-3.5">
+                ${stockPill}
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      loadingEl.classList.add('hidden');
+      tableWrapper.classList.remove('hidden');
+    }
+
+    function closePullListDrawer() {
+      pullListDrawer.classList.add('translate-x-full');
+      setTimeout(() => {
+        pullListBackdrop.classList.add('hidden');
+      }, 280);
+    }
+
+    /**
+     * Open Restock Modal for a Canvas
+     */
+    function openStockModal(canvasId) {
+      const canvas = state.canvases.find((c) => Number(c.canvas_id) === Number(canvasId));
+      if (!canvas) return;
+
+      state.activeStockCanvas = canvas;
+      const inventoryId = canvas.inventory_id || canvas.canvas_id;
+
+      document.getElementById('modalCanvasName').textContent = canvas.title;
+      document.getElementById('modalCanvasMeta').textContent = `SKU: ${canvas.sku} • Bin Location: ${canvas.bin_location || 'A-01'} • Inventory ID: #${inventoryId}`;
+      document.getElementById('modalInventoryIdSpan').textContent = inventoryId;
+
+      newQuantityInput.value = canvas.in_stock;
+      modalPayloadPreview.textContent = canvas.in_stock;
+
+      stockModalBackdrop.classList.remove('hidden');
+      newQuantityInput.focus();
+    }
+
+    function closeStockModal() {
+      stockModalBackdrop.classList.add('hidden');
+      state.activeStockCanvas = null;
+    }
+
+    /**
+     * Submit PATCH /inventory/{inventory_id} or update Demo state
+     */
+    async function handleStockSubmit(event) {
+      event.preventDefault();
+      if (!state.activeStockCanvas) return;
+
+      const newQty = Math.max(0, parseInt(newQuantityInput.value, 10) || 0);
+      const canvas = state.activeStockCanvas;
+      const inventoryId = canvas.inventory_id || canvas.canvas_id;
+      const saveBtn = document.getElementById('saveStockBtn');
+
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Updating...';
+
+      try {
+        if (state.isLiveMode && state.apiBaseUrl) {
+          const response = await fetch(`${state.apiBaseUrl}/inventory/${inventoryId}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ quantity_in_stock: newQty }),
+          });
+
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status} ${response.statusText}`);
+          }
+        }
+
+        // Update local state & re-render
+        canvas.in_stock = newQty;
+        renderCanvases();
+        closeStockModal();
+
+        showToast(
+          state.isLiveMode ? 'RDS Inventory Updated' : 'Demo Stock Updated',
+          `${canvas.title} (${canvas.sku}) stock set to ${newQty} units.`
+        );
+      } catch (err) {
+        showToast('Failed to Update Inventory', `${err.message}. Check PATCH /inventory/{inventory_id} and CORS settings.`, 'error');
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Save Stock Count';
+      }
+    }
+
+    // Event Listeners
+    connectBtn.addEventListener('click', connectLiveApi);
+    demoToggleBtn.addEventListener('click', enableDemoMode);
+
+    searchInput.addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      renderCanvases();
+    });
+
+    meshFilterBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.selectedMesh = btn.dataset.mesh;
+        meshFilterBtns.forEach((b) => {
+          const active = b === btn;
+          b.className = active
+            ? 'mesh-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-espresso text-white shadow-sm transition cursor-pointer'
+            : 'mesh-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-mocha hover:text-espresso transition cursor-pointer';
+        });
+        renderCanvases();
+      });
+    });
+
+    resetFiltersBtn.addEventListener('click', () => {
+      state.searchQuery = '';
+      state.selectedMesh = 'ALL';
+      searchInput.value = '';
+      meshFilterBtns.forEach((b) => {
+        const active = b.dataset.mesh === 'ALL';
+        b.className = active
+          ? 'mesh-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-espresso text-white shadow-sm transition cursor-pointer'
+          : 'mesh-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-mocha hover:text-espresso transition cursor-pointer';
+      });
+      renderCanvases();
+    });
+
+    closeDrawerBtn.addEventListener('click', closePullListDrawer);
+    pullListBackdrop.addEventListener('click', closePullListDrawer);
+
+    document.getElementById('closeStockModalBtn').addEventListener('click', closeStockModal);
+    document.getElementById('cancelStockModalBtn').addEventListener('click', closeStockModal);
+    stockModalBackdrop.addEventListener('click', (e) => {
+      if (e.target === stockModalBackdrop) closeStockModal();
+    });
+
+    document.getElementById('decrementQtyBtn').addEventListener('click', () => {
+      const current = parseInt(newQuantityInput.value, 10) || 0;
+      const next = Math.max(0, current - 1);
+      newQuantityInput.value = next;
+      modalPayloadPreview.textContent = next;
+    });
+
+    document.getElementById('incrementQtyBtn').addEventListener('click', () => {
+      const current = parseInt(newQuantityInput.value, 10) || 0;
+      const next = current + 1;
+      newQuantityInput.value = next;
+      modalPayloadPreview.textContent = next;
+    });
+
+    newQuantityInput.addEventListener('input', () => {
+      modalPayloadPreview.textContent = Math.max(0, parseInt(newQuantityInput.value, 10) || 0);
+    });
+
+    stockUpdateForm.addEventListener('submit', handleStockSubmit);
+
+    // Close modals/drawers on Escape key
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (!stockModalBackdrop.classList.contains('hidden')) closeStockModal();
+        if (!pullListBackdrop.classList.contains('hidden')) closePullListDrawer();
+      }
+    });
+
+    // Initial render
+    renderCanvases();
+  </script>
+</body>
+</html>
