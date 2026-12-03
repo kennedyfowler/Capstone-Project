@@ -6,3 +6,4 @@ Workspace Setup & Quickstart
 4. Start a local web server in the folder containing `index.html`:
    ```bash
    cd /Users/kennedypesenko/Downloads && python3 -m http.server 8000
+5. Open http://localhost:8000 in a web browser.
