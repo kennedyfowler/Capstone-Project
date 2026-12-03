@@ -1,0 +1,11 @@
+Prerequisites
+* AWS Account with permissions for Amazon RDS, AWS Lambda, Amazon API Gateway, and IAM
+* Python 3.12+ (for local HTTP serving and packaging Lambda dependencies)
+* MySQL Client (MySQL Workbench) to initialize the database schema
+* Modern Web Browser** with Developer Tools 
+
+1. Clone the Repository
+2. Initialize the Amazon RDS MySQL Database
+3. Package and Deploy the AWS Lambda Function
+4. Configure Amazon API Gateway
+5. Run the Frontend Locally
