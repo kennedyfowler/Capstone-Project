@@ -1,0 +1,13 @@
+Project Context
+
+Specialty retail shops, especially independent needlepoint stores—manage hundreds of hand-painted canvases 
+alongside intricate, canvas-specific thread pull-lists across multiple fiber brands and dye lots. Tracking 
+these items manually with spreadsheets or paper cards leads to stock discrepancies, missed reorder points,
+and slow counter fulfillment when pulling skeins for a customer's project.
+
+The Stitchery & Thread Co. is a cloud-native, serverless inventory and pull-list management application
+built for my CIS 260 capstone project. Instead of maintaining an always-on backend server, the application 
+pairs a lightweight browser (`index.html`) with Amazon API Gateway, AWS Lambda (Python + PyMySQL), 
+and Amazon RDS (MySQL). Store staff can browse canvases, view exact thread requirements by color and fiber 
+type, and update real-time stock quantities directly from the browser with changes persisted immediately 
+to the relational database.
