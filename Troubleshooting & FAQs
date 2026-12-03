@@ -1,0 +1,6 @@
+Why does fetch() fail with Failed to fetch? Check that index.html is using the API Gateway execute-api Invoke URL rather than the RDS hostname, confirm CORS headers allow GET, PATCH, OPTIONS, and serve the page over http://localhost:8000.
+
+Why does /inventory/ return Not Found? The inventory endpoint requires an item ID in the path (such as /inventory/1) and expects a PATCH request with a JSON body rather than a bare browser GET to /inventory/.
+
+Why did an edit reset on refresh? Inspect the PATCH request in browser DevTools (Network tab) to verify a 200 status, confirm the route parameter name matches Lambda (id vs. inventory_id), and ensure index.html reads live API data on load rather than local fallback state.
+
